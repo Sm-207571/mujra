@@ -1,0 +1,50 @@
+name: Build Mujra APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip mujra.zip if present
+        run: |
+          if [ -f mujra.zip ]; then
+            unzip -o mujra.zip -d mujra_src
+            if [ -f mujra_src/settings.gradle.kts ] || [ -f mujra_src/settings.gradle ]; then
+              cp -rn mujra_src/* .
+            fi
+          fi
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Grant execute permission for Gradle wrapper
+        run: |
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+          fi
+
+      - name: Build Debug APK
+        run: |
+          if [ -f gradlew ]; then
+            ./gradlew assembleDebug --stacktrace
+          else
+            echo "No Gradle project found yet. Upload mujra.zip or project files."
+            exit 1
+          fi
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mujra-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
